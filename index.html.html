@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guhan M — Finance & Analytics</title>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --bg2: #10141c;
+    --bg3: #161b26;
+    --accent: #00d4aa;
+    --accent2: #7c6af7;
+    --accent3: #f7c948;
+    --text: #e8eaf0;
+    --text2: #8892a4;
+    --text3: #4a5568;
+    --card: #131720;
+    --border: rgba(0,212,170,0.12);
+    --glow: rgba(0,212,170,0.2);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* LOADING SCREEN */
+  #loader {
+    position: fixed; inset: 0; background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 9999; transition: opacity 0.8s ease, visibility 0.8s ease;
+  }
+  #loader.hide { opacity: 0; visibility: hidden; }
+  .loader-text { font-family: 'Courier New', monospace; color: var(--accent); font-size: 13px; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 24px; }
+  .loader-bar-wrap { width: 200px; height: 2px; background: rgba(0,212,170,0.15); border-radius: 2px; overflow: hidden; }
+  .loader-bar { height: 100%; width: 0; background: var(--accent); border-radius: 2px; animation: loaderFill 1.6s ease forwards; }
+  @keyframes loaderFill { to { width: 100%; } }
+
+  /* CURSOR */
+  #cursor { position: fixed; width: 8px; height: 8px; background: var(--accent); border-radius: 50%; pointer-events: none; transform: translate(-50%,-50%); z-index: 9998; transition: transform 0.1s; }
+  #cursor-ring { position: fixed; width: 36px; height: 36px; border: 1.5px solid rgba(0,212,170,0.5); border-radius: 50%; pointer-events: none; transform: translate(-50%,-50%); z-index: 9997; transition: left 0.12s ease, top 0.12s ease; }
+
+  /* CANVAS */
+  #particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif;
+    line-height: 1.7; cursor: none; overflow-x: hidden;
+  }
+  body * { cursor: none; }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 16px 40px; display: flex; justify-content: space-between; align-items: center;
+    background: rgba(10,12,16,0.85); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo { font-size: 15px; font-weight: 600; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; }
+  .nav-links { display: flex; gap: 28px; }
+  .nav-links a { color: var(--text2); text-decoration: none; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--accent); }
+
+  main { position: relative; z-index: 1; }
+
+  /* HERO */
+  #hero {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 100px 40px 60px; text-align: center; position: relative;
+  }
+  .hero-inner { max-width: 720px; }
+  .hero-eyebrow { font-size: 12px; letter-spacing: 4px; text-transform: uppercase; color: var(--accent); margin-bottom: 20px; font-family: 'Courier New', monospace; }
+
+  /* SHIMMER NAME */
+  .hero-name {
+    font-size: clamp(48px, 8vw, 88px); font-weight: 700; line-height: 1.05;
+    background: linear-gradient(90deg, var(--accent) 0%, #7c6af7 30%, var(--accent3) 60%, var(--accent) 100%);
+    background-size: 300% auto;
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    animation: shimmer 4s linear infinite;
+    margin-bottom: 10px;
+  }
+  @keyframes shimmer { to { background-position: 300% center; } }
+
+  .hero-role { font-size: clamp(16px, 2.5vw, 22px); color: var(--text2); margin-bottom: 28px; font-weight: 300; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 36px; }
+  .tag {
+    padding: 6px 16px; border: 1px solid var(--border); border-radius: 20px;
+    font-size: 12px; color: var(--accent); font-family: 'Courier New', monospace;
+    background: rgba(0,212,170,0.04);
+  }
+  .hero-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn-primary {
+    padding: 12px 28px; background: var(--accent); color: #0a0c10; border: none;
+    border-radius: 4px; font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+    text-decoration: none; transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .btn-primary:hover { box-shadow: 0 0 24px var(--glow); transform: translateY(-2px); }
+  .btn-secondary {
+    padding: 12px 28px; background: transparent; color: var(--text);
+    border: 1px solid var(--border); border-radius: 4px; font-size: 13px;
+    letter-spacing: 1px; text-transform: uppercase; text-decoration: none; transition: border-color 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* 3D FLOATING CARD */
+  .floating-card-wrap { perspective: 800px; margin: 60px auto 0; max-width: 340px; }
+  .floating-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 28px; text-align: left;
+    animation: float3d 6s ease-in-out infinite;
+    box-shadow: 0 0 40px rgba(0,212,170,0.08);
+  }
+  @keyframes float3d {
+    0%   { transform: rotateX(4deg) rotateY(-6deg) translateY(0); }
+    25%  { transform: rotateX(-2deg) rotateY(4deg) translateY(-8px); }
+    50%  { transform: rotateX(3deg) rotateY(6deg) translateY(-4px); }
+    75%  { transform: rotateX(-3deg) rotateY(-4deg) translateY(-10px); }
+    100% { transform: rotateX(4deg) rotateY(-6deg) translateY(0); }
+  }
+  .card-label { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; font-family: 'Courier New', monospace; }
+  .card-stat { font-size: 28px; font-weight: 700; color: var(--text); }
+  .card-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .card-row { display: flex; justify-content: space-between; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
+  .card-mini-label { font-size: 10px; color: var(--text3); margin-bottom: 4px; }
+  .card-mini-val { font-size: 15px; font-weight: 600; color: var(--accent); }
+
+  /* SECTIONS */
+  section { padding: 90px 40px; max-width: 1100px; margin: 0 auto; }
+  .section-eyebrow { font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: var(--accent); font-family: 'Courier New', monospace; margin-bottom: 10px; }
+  .section-title { font-size: clamp(28px, 4vw, 44px); font-weight: 700; margin-bottom: 48px; color: var(--text); }
+  .section-title span { color: var(--accent); }
+
+  /* REVEAL */
+  .reveal { opacity: 0; transform: translateY(36px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .reveal.slide-left { transform: translateX(-40px); }
+  .reveal.slide-right { transform: translateX(40px); }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  /* ABOUT */
+  .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  .about-text p { color: var(--text2); margin-bottom: 16px; font-size: 15px; }
+  .about-text p strong { color: var(--accent); font-weight: 600; }
+  .about-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .stat-num { font-size: 32px; font-weight: 700; color: var(--accent); line-height: 1; }
+  .stat-label { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+  /* SKILLS */
+  .skills-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px; }
+  .skill-group { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  .skill-group-title { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 20px; font-family: 'Courier New', monospace; }
+  .skill-item { margin-bottom: 16px; }
+  .skill-item:last-child { margin-bottom: 0; }
+  .skill-header { display: flex; justify-content: space-between; font-size: 13px; color: var(--text); margin-bottom: 6px; }
+  .skill-pct { color: var(--accent); font-family: 'Courier New', monospace; }
+  .skill-track { height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+  .skill-fill { height: 100%; width: 0; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 1.2s cubic-bezier(0.4,0,0.2,1); }
+
+  /* EXPERIENCE */
+  .exp-list { display: flex; flex-direction: column; gap: 28px; }
+  .exp-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 28px;
+    position: relative; overflow: hidden; transition: border-color 0.3s;
+  }
+  .exp-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: linear-gradient(180deg, var(--accent), var(--accent2));
+    border-radius: 2px 0 0 2px;
+  }
+  .exp-card:hover { border-color: rgba(0,212,170,0.3); }
+  .exp-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+  .exp-company { font-size: 17px; font-weight: 600; color: var(--text); }
+  .exp-date { font-size: 12px; color: var(--accent); font-family: 'Courier New', monospace; background: rgba(0,212,170,0.08); padding: 4px 12px; border-radius: 20px; }
+  .exp-role { font-size: 13px; color: var(--accent); margin-bottom: 14px; }
+  .exp-bullets { list-style: none; }
+  .exp-bullets li { font-size: 14px; color: var(--text2); padding: 4px 0 4px 18px; position: relative; }
+  .exp-bullets li::before { content: '→'; position: absolute; left: 0; color: var(--accent); font-size: 12px; top: 5px; }
+
+  /* PROJECTS */
+  .projects-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+  .proj-card {
+    background: var(--card); border-radius: 12px; padding: 28px;
+    border: 1px solid var(--border); position: relative; overflow: hidden;
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .proj-card::after {
+    content: ''; position: absolute; top: 0; left: -100%; right: 100%; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
+    transition: left 0.5s ease, right 0.5s ease;
+  }
+  .proj-card:hover::after { left: 0; right: 0; }
+  .proj-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(0,0,0,0.4); }
+  .proj-num { font-size: 11px; letter-spacing: 3px; color: var(--text3); font-family: 'Courier New', monospace; margin-bottom: 10px; }
+  .proj-title { font-size: 17px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+  .proj-desc { font-size: 13px; color: var(--text2); line-height: 1.7; margin-bottom: 16px; }
+  .proj-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .proj-tag { font-size: 11px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 12px; color: var(--text3); font-family: 'Courier New', monospace; }
+
+  /* MARQUEE */
+  .marquee-section { padding: 28px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); overflow: hidden; background: var(--bg2); }
+  .marquee-track { display: flex; gap: 0; white-space: nowrap; animation: marquee 18s linear infinite; }
+  .marquee-item { font-size: 13px; color: var(--text3); padding: 0 32px; letter-spacing: 2px; text-transform: uppercase; font-family: 'Courier New', monospace; }
+  .marquee-item span { color: var(--accent); margin-right: 32px; }
+  @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* CERTIFICATIONS */
+  .certs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .cert-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; transition: border-color 0.2s; }
+  .cert-card:hover { border-color: rgba(0,212,170,0.3); }
+  .cert-icon { font-size: 20px; margin-bottom: 10px; }
+  .cert-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .cert-issuer { font-size: 11px; color: var(--text2); }
+  .cert-date { font-size: 10px; color: var(--accent); font-family: 'Courier New', monospace; margin-top: 8px; }
+
+  /* CONTACT with RIPPLE */
+  #contact { text-align: center; padding: 100px 40px; position: relative; }
+  .ripple-avatar {
+    width: 90px; height: 90px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700;
+    color: #0a0c10; margin: 0 auto 40px; position: relative;
+  }
+  .ripple-avatar::before, .ripple-avatar::after, .ripple-3 {
+    content: ''; position: absolute; border-radius: 50%;
+    border: 1.5px solid rgba(0,212,170,0.4);
+    animation: ripple 2.4s ease-out infinite;
+  }
+  .ripple-avatar::before { width: 130px; height: 130px; animation-delay: 0s; }
+  .ripple-avatar::after  { width: 170px; height: 170px; animation-delay: 0.6s; }
+  .ripple-3 { width: 210px; height: 210px; top: 50%; left: 50%; transform: translate(-50%,-50%); border: 1.5px solid rgba(0,212,170,0.2); animation-delay: 1.2s; }
+  @keyframes ripple {
+    0%   { transform: translate(-50%,-50%) scale(0.7); opacity: 0.7; }
+    100% { transform: translate(-50%,-50%) scale(1.3); opacity: 0; }
+  }
+  .ripple-avatar::before, .ripple-avatar::after { top: 50%; left: 50%; transform: translate(-50%,-50%); }
+  .contact-title { font-size: clamp(28px, 4vw, 44px); font-weight: 700; margin-bottom: 14px; }
+  .contact-sub { font-size: 15px; color: var(--text2); margin-bottom: 36px; max-width: 500px; margin-left: auto; margin-right: auto; }
+  .contact-links { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .contact-link {
+    padding: 12px 24px; border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text2); text-decoration: none; font-size: 13px; letter-spacing: 1px;
+    text-transform: uppercase; transition: all 0.2s; display: flex; align-items: center; gap: 8px;
+  }
+  .contact-link:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,212,170,0.04); }
+
+  /* FOOTER */
+  footer { text-align: center; padding: 24px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text3); }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    nav { padding: 14px 20px; }
+    .nav-links { gap: 16px; }
+    .nav-links a { font-size: 11px; }
+    section { padding: 60px 20px; }
+    .about-grid { grid-template-columns: 1fr; }
+    #hero { padding: 100px 20px 50px; }
+    .hero-btns { flex-direction: column; align-items: center; }
+    .about-stats { grid-template-columns: 1fr 1fr; }
+    #cursor, #cursor-ring { display: none; }
+    body, body * { cursor: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loader">
+  <div class="loader-text">Initializing Portfolio</div>
+  <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+</div>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- PARTICLES -->
+<canvas id="particles"></canvas>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">GM</div>
+  <div class="nav-links">
+    <a href="#about">About</a>
+    <a href="#skills">Skills</a>
+    <a href="#experience">Experience</a>
+    <a href="#projects">Projects</a>
+    <a href="#contact">Contact</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow reveal">Finance & Business Analytics</div>
+    <h1 class="hero-name reveal">Guhan M</h1>
+    <p class="hero-role reveal">MBA Candidate · SRM Institute · Class of 2026</p>
+    <div class="hero-tags reveal">
+      <span class="tag">Power BI</span>
+      <span class="tag">SQL</span>
+      <span class="tag">Advanced Excel</span>
+      <span class="tag">Tableau</span>
+      <span class="tag">Financial Modeling</span>
+      <span class="tag">FP&A</span>
+    </div>
+    <div class="hero-btns reveal">
+      <a href="#contact" class="btn-primary">Let's Connect</a>
+      <a href="#experience" class="btn-secondary">View Experience</a>
+    </div>
+    <div class="floating-card-wrap reveal">
+      <div class="floating-card">
+        <div class="card-label">Performance Snapshot</div>
+        <div class="card-stat">8.5 <span style="font-size:15px;color:var(--text2);font-weight:400;">/ 10</span></div>
+        <div class="card-sub">MBA GPA · Finance & Business Analytics</div>
+        <div class="card-row">
+          <div>
+            <div class="card-mini-label">Discrepancy Reduction</div>
+            <div class="card-mini-val">15%</div>
+          </div>
+          <div>
+            <div class="card-mini-label">Invoices Verified</div>
+            <div class="card-mini-val">150+</div>
+          </div>
+          <div>
+            <div class="card-mini-label">Survey Respondents</div>
+            <div class="card-mini-val">200+</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-section">
+  <div class="marquee-track" id="marquee">
+    <span class="marquee-item"><span>◆</span> JMJ Housing Limited</span>
+    <span class="marquee-item"><span>◆</span> Velu Associates</span>
+    <span class="marquee-item"><span>◆</span> SRM Institute of Science and Technology</span>
+    <span class="marquee-item"><span>◆</span> Bloomberg Finance</span>
+    <span class="marquee-item"><span>◆</span> Microsoft Power BI</span>
+    <span class="marquee-item"><span>◆</span> NPTEL</span>
+    <span class="marquee-item"><span>◆</span> JMJ Housing Limited</span>
+    <span class="marquee-item"><span>◆</span> Velu Associates</span>
+    <span class="marquee-item"><span>◆</span> SRM Institute of Science and Technology</span>
+    <span class="marquee-item"><span>◆</span> Bloomberg Finance</span>
+    <span class="marquee-item"><span>◆</span> Microsoft Power BI</span>
+    <span class="marquee-item"><span>◆</span> NPTEL</span>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-eyebrow reveal">01 — About</div>
+  <h2 class="section-title reveal">Finance brain. <span>Analyst toolkit.</span></h2>
+  <div class="about-grid">
+    <div class="about-text reveal slide-left">
+      <p>I'm an MBA candidate at SRM Institute majoring in <strong>Finance and Business Analytics</strong>, graduating in May 2026. My background spans Commerce, taxation, financial reporting, and business intelligence — with hands-on experience that goes beyond the classroom.</p>
+      <p>At <strong>JMJ Housing</strong>, I analyzed credit appraisals and loan data to support real lending decisions. At <strong>Velu Associates</strong>, I processed 150+ GST/TDS invoices and built dashboards that cut manual tracking time significantly.</p>
+      <p>What sets me apart: most finance grads can read a P&L. I can also build a <strong>Power BI dashboard</strong> on top of it — and tell the story behind the numbers in a way stakeholders can act on.</p>
+      <p>Actively targeting <strong>FP&A, Business Intelligence, and Financial Analytics</strong> roles where data meets decisions.</p>
+    </div>
+    <div class="about-stats reveal slide-right">
+      <div class="stat-card">
+        <div class="stat-num">8.5</div>
+        <div class="stat-label">MBA GPA (out of 10)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">15%</div>
+        <div class="stat-label">Financial discrepancy reduction at JMJ Housing</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">150+</div>
+        <div class="stat-label">GST & TDS invoices processed and verified</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">5+</div>
+        <div class="stat-label">Years of cash flow data analyzed in project</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills" style="padding-top:0;">
+  <div class="section-eyebrow reveal">02 — Skills</div>
+  <h2 class="section-title reveal">Tools I work <span>with.</span></h2>
+  <div class="skills-grid">
+    <div class="skill-group reveal">
+      <div class="skill-group-title">Data & BI</div>
+      <div class="skill-item">
+        <div class="skill-header"><span>Power BI (DAX, Power Query)</span><span class="skill-pct">90%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="90"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span>Advanced Excel</span><span class="skill-pct">92%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="92"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span>SQL</span><span class="skill-pct">78%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="78"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span>Tableau</span><span class="skill-pct">75%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="75"></div></div>
+      </div>
+    </div>
+    <div class="skill-group reveal">
+      <div class="skill-group-title">Finance</div>
+      <div class="skill-item">
+        <div class="skill-header"><span>Financial Reporting</span><span class="skill-pct">88%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="88"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span>Variance Analysis</span><span class="skill-pct">83%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="83"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span>GST & Tax Compliance</span><span class="skill-pct">85%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="85"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span>Tally ERP 9</span><span class="skill-pct">80%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="80"></div></div>
+      </div>
+    </div>
+    <div class="skill-group reveal">
+      <div class="skill-group-title">Soft Skills</div>
+      <div class="skill-item">
+        <div class="skill-header"><span>Stakeholder Communication</span><span class="skill-pct">85%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="85"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span>Critical Thinking</span><span class="skill-pct">90%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="90"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span>Problem-Solving</span><span class="skill-pct">88%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="88"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span>Attention to Detail</span><span class="skill-pct">92%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="92"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EXPERIENCE -->
+<section id="experience" style="padding-top:0;">
+  <div class="section-eyebrow reveal">03 — Experience</div>
+  <h2 class="section-title reveal">Where I've <span>worked.</span></h2>
+  <div class="exp-list">
+    <div class="exp-card reveal slide-left">
+      <div class="exp-top">
+        <div class="exp-company">JMJ Housing Limited</div>
+        <div class="exp-date">Jun 2025 – Aug 2025</div>
+      </div>
+      <div class="exp-role">Finance Intern · Coimbatore, IN</div>
+      <ul class="exp-bullets">
+        <li>Prepared and analyzed financial statements, credit appraisal reports, and loan applications to support data-driven lending decisions.</li>
+        <li>Reduced financial discrepancies by 15% by monitoring loan disbursement, repayment, and reconciliation processes using Excel.</li>
+        <li>Conducted market research, competitor analysis, KYC verification, and compliance documentation.</li>
+      </ul>
+    </div>
+    <div class="exp-card reveal slide-right">
+      <div class="exp-top">
+        <div class="exp-company">Velu Associates</div>
+        <div class="exp-date">Feb 2024 – Apr 2024</div>
+      </div>
+      <div class="exp-role">Accounting & GST Intern · Chennai, IN</div>
+      <ul class="exp-bullets">
+        <li>Processed and verified 150+ GST and TDS invoices while maintaining audit-ready documentation with high accuracy.</li>
+        <li>Developed Excel dashboards and variance analysis reports to improve financial tracking and reporting efficiency.</li>
+        <li>Supported accounting operations, compliance reporting, and cross-functional coordination to streamline processes.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects" style="padding-top:0;">
+  <div class="section-eyebrow reveal">04 — Projects</div>
+  <h2 class="section-title reveal">Things I've <span>built.</span></h2>
+  <div class="projects-grid">
+    <div class="proj-card reveal">
+      <div class="proj-num">Project 01 · Aug 2025</div>
+      <div class="proj-title">Cash Flow Analysis — JMJ Housing Ltd</div>
+      <div class="proj-desc">Analyzed 5+ years of cash flow statements using Excel dashboards, trend analysis, and statistical techniques. Applied correlation and financial ratio analysis to identify cash management opportunities and generate actionable insights.</div>
+      <div class="proj-tags">
+        <span class="proj-tag">Excel Dashboards</span>
+        <span class="proj-tag">Trend Analysis</span>
+        <span class="proj-tag">Financial Ratios</span>
+        <span class="proj-tag">Visualization</span>
+      </div>
+    </div>
+    <div class="proj-card reveal">
+      <div class="proj-num">Project 02 · Apr 2024</div>
+      <div class="proj-title">Green Marketing & Consumer Behaviour</div>
+      <div class="proj-desc">Surveyed 200+ consumers and performed statistical, trend, and visualization analysis on eco-friendly product buying behavior. Findings published in SRM Journal of Business Horizon (ISSN 2395-2504).</div>
+      <div class="proj-tags">
+        <span class="proj-tag">Survey Analysis</span>
+        <span class="proj-tag">Excel</span>
+        <span class="proj-tag">Data Visualization</span>
+        <span class="proj-tag">Published Research</span>
+      </div>
+    </div>
+    <div class="proj-card reveal">
+      <div class="proj-num">Achievement · 2024</div>
+      <div class="proj-title">International Conference — Team Coordinator</div>
+      <div class="proj-desc">Coordinated operations and stakeholder communication for 20+ delegates at the 9th International Conference on Innovation and Sustainability in Business Practices. Also presented research at SRM's National Business Conference.</div>
+      <div class="proj-tags">
+        <span class="proj-tag">Event Coordination</span>
+        <span class="proj-tag">Stakeholder Mgmt</span>
+        <span class="proj-tag">Research Presentation</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CERTIFICATIONS -->
+<section style="padding-top:0;">
+  <div class="section-eyebrow reveal">05 — Certifications</div>
+  <h2 class="section-title reveal">Always <span>learning.</span></h2>
+  <div class="certs-grid">
+    <div class="cert-card reveal">
+      <div class="cert-icon">📊</div>
+      <div class="cert-name">Microsoft Power BI</div>
+      <div class="cert-issuer">Dashboard Development & Data Visualization · Udemy</div>
+      <div class="cert-date">Dec 2025</div>
+    </div>
+    <div class="cert-card reveal">
+      <div class="cert-icon">💹</div>
+      <div class="cert-name">Finance Fundamentals</div>
+      <div class="cert-issuer">Financial Markets & Valuation · Bloomberg</div>
+      <div class="cert-date">Mar 2026</div>
+    </div>
+    <div class="cert-card reveal">
+      <div class="cert-icon">🔬</div>
+      <div class="cert-name">Data Science & Analytics</div>
+      <div class="cert-issuer">HP Life</div>
+      <div class="cert-date">Sep 2024</div>
+    </div>
+    <div class="cert-card reveal">
+      <div class="cert-icon">📱</div>
+      <div class="cert-name">Social Media Marketing</div>
+      <div class="cert-issuer">Influencer & Social Media · Great Learning</div>
+      <div class="cert-date">Nov 2024</div>
+    </div>
+    <div class="cert-card reveal">
+      <div class="cert-icon">🎓</div>
+      <div class="cert-name">Principles of Management</div>
+      <div class="cert-issuer">NPTEL</div>
+      <div class="cert-date">Jan–Apr 2023</div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="ripple-avatar">
+    <span>GM</span>
+    <div class="ripple-3"></div>
+  </div>
+  <h2 class="contact-title reveal">Let's work <span style="color:var(--accent);">together.</span></h2>
+  <p class="contact-sub reveal">Open to FP&A, Business Analytics, Financial Reporting, and BI Analyst roles. Based in India, open to relocation.</p>
+  <div class="contact-links reveal">
+    <a href="mailto:guhanm030204@gmail.com" class="contact-link">✉ Email</a>
+    <a href="https://www.linkedin.com/in/guhan-m-" target="_blank" class="contact-link">in LinkedIn</a>
+    <a href="tel:+919788257306" class="contact-link">✆ +91 97882 57306</a>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <span style="color:var(--text3);">Built with vanilla HTML · CSS · JS &nbsp;·&nbsp; Guhan M © 2026</span>
+</footer>
+
+<script>
+// LOADER
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hide');
+  }, 1800);
+});
+
+// CURSOR
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+(function animCursor() {
+  cur.style.left = mx + 'px'; cur.style.top = my + 'px';
+  rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+  requestAnimationFrame(animCursor);
+})();
+
+// PARTICLES
+(function() {
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let W, H, pts;
+  const N = 70, CONN = 120;
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  function init() {
+    resize();
+    pts = Array.from({length: N}, () => ({
+      x: Math.random()*W, y: Math.random()*H,
+      vx: (Math.random()-0.5)*0.4, vy: (Math.random()-0.5)*0.4,
+      r: Math.random()*1.5+0.5
+    }));
+  }
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if(p.x < 0||p.x > W) p.vx *= -1;
+      if(p.y < 0||p.y > H) p.vy *= -1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(0,212,170,0.5)';
+      ctx.fill();
+    });
+    for(let i=0;i<N;i++) for(let j=i+1;j<N;j++) {
+      const dx = pts[i].x-pts[j].x, dy = pts[i].y-pts[j].y;
+      const d = Math.sqrt(dx*dx+dy*dy);
+      if(d < CONN) {
+        ctx.beginPath();
+        ctx.moveTo(pts[i].x, pts[i].y);
+        ctx.lineTo(pts[j].x, pts[j].y);
+        ctx.strokeStyle = `rgba(0,212,170,${0.15*(1-d/CONN)})`;
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize', () => { resize(); });
+  init(); draw();
+})();
+
+// SCROLL REVEAL
+const reveals = document.querySelectorAll('.reveal');
+const revealObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if(e.isIntersecting) { e.target.classList.add('visible'); } });
+}, { threshold: 0.12 });
+reveals.forEach(el => revealObs.observe(el));
+
+// SKILL BARS
+const fills = document.querySelectorAll('.skill-fill');
+const skillObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting) {
+      e.target.style.width = e.target.dataset.width + '%';
+      skillObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.3 });
+fills.forEach(f => skillObs.observe(f));
+</script>
+</body>
+</html>
